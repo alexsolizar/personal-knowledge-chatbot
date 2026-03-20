@@ -1,0 +1,88 @@
+# Offline Knowledge Copilot Implementation Plan
+
+Background: 
+AI-Powered “Personal Knowledge Copilot”
+A web app where users upload:
+PDFs, notes, bookmarks, GitHub repos, or URLs
+Then chat with their own personal knowledge base.
+
+Think: Notion AI + Obsidian + ChatGPT, but personal.
+
+Implementation Plan:
+
+## Phase 1: Document Handling
+- **File Upload & Parsing**
+  - Accept PDF, DOCX, TXT files from the frontend.
+  - Use libraries:
+    - `pdfplumber` or `PyPDF2` → extract text from PDFs.
+    - `python-docx` → extract text from Word files.
+    - Plain text → direct ingestion.
+- **Text Cleaning**
+  - Normalize whitespace, remove headers/footers, handle encoding issues.
+
+## Phase 2: Text Chunking
+- **Purpose:** LLMs cannot process huge documents at once.
+- **Method:**
+  - Use `langchain.text_splitter.RecursiveCharacterTextSplitter`.
+  - Chunk size: ~500–1000 tokens.
+  - Overlap: ~50–100 tokens to preserve context.
+
+## Phase 3: Embeddings
+- **Offline Embedding Models:**
+  - `sentence-transformers` (e.g., `all-MiniLM-L6-v2`).
+- **Process:**
+  - Convert each chunk → embedding vector.
+  - Store vectors in a local database.
+
+## Phase 4: Vector Database
+- **Options:**
+  - `FAISS` → simple, fast, local.
+  - `ChromaDB` → lightweight, persistent storage.
+- **Workflow:**
+  - Save embeddings + metadata (chunk text, source doc).
+  - Query embeddings for similarity search.
+
+## Phase 5: Local LLM Integration
+- **Model Choices:**
+  - `Llama 2` (7B or 13B) via `llama.cpp`.
+  - `Mistral` or `GPT4All` for smaller footprint.
+- **Inference:**
+  - Use retrieved chunks as context.
+  - Construct prompt:
+    ```
+    You are a knowledge assistant. Use the following context to answer:
+    {retrieved_chunks}
+    Question: {user_query}
+    ```
+- **Libraries:**
+  - `LangChain` or `LlamaIndex` to orchestrate retrieval + generation.
+
+## Phase 6: Backend API
+- **Frameworks:**
+  - `FastAPI` or `Flask` → expose endpoints.
+- **Endpoints:**
+  - `/upload` → handle document ingestion.
+  - `/query` → accept user questions, return AI answers.
+- **Flow:**
+  - Upload → parse → chunk → embed → store.
+  - Query → embed → retrieve → generate answer.
+
+## Phase 7: Frontend Integration
+- Connect existing HTML frontend to backend API.
+- Display:
+  - Upload status.
+  - Retrieved context (optional, for transparency).
+  - AI-generated answer.
+
+## Phase 8: Optimization
+- **Caching:** Store embeddings persistently to avoid reprocessing.
+- **Model Performance:** Quantize LLMs (e.g., 4-bit quantization) for faster inference.
+- **UI Enhancements:** Add confidence scores, highlight source passages.
+
+---
+
+## Example Tech Stack
+- **Backend:** Python (FastAPI)
+- **Libraries:** LangChain, sentence-transformers, FAISS, llama.cpp
+- **Frontend:** Existing HTML site
+- **Deployment:** Local machine or on-prem server
